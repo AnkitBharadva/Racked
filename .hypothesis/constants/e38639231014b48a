@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\sql.py
+# hypothesis_version: 6.148.7
+
+[b'"', b'""', b'.', ')', 'DEFAULT', 'NULL']

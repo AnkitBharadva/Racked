@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\types\net.py
+# hypothesis_version: 6.148.7
+
+[b'/', 128, 'cidr', 'inet']

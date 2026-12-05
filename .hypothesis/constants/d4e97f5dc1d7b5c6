@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\raw_cursor.py
+# hypothesis_version: 6.148.7
+
+['AsyncConnection[Any]', 'Connection[Any]', 'psycopg']

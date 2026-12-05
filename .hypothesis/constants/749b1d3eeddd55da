@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\rq\registry.py
+# hypothesis_version: 6.148.7
+
+[1000, '%s cleanup: %s %s', '+inf', 'Execution', 'Job', 'Pipeline', 'Queue', 'Redis', 'death_penalty_class', 'default', 'job_class', 'rq.registry', 'rq:canceled:{0}', 'rq:deferred:{0}', 'rq:failed:{0}', 'rq:finished:{0}', 'rq:registry:{0}', 'rq:scheduled:{0}', 'rq:wip:{0}']

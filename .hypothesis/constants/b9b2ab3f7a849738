@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\redis\_parsers\hiredis.py
+# hypothesis_version: 6.148.7
+
+['_reader', 'encoding', 'errors', 'notEnoughData', 'protocolError', 'replyError']

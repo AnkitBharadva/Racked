@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\structlog\_native.py
+# hypothesis_version: 6.148.7
+
+['acritical', 'aexception', 'afatal', 'ainfo', 'alog', 'amsg', 'awarn', 'awarning', 'critical', 'exc_info', 'exception', 'fatal', 'get_effective_level', 'info', 'is_enabled_for', 'log', 'msg', 'warn', 'warning']

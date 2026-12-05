@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\embeddings\models.py
+# hypothesis_version: 6.148.7
+
+[0.0, 512, 768, 1024, '.onnx.data', '2', '<pad>', 'CPUExecutionProvider', 'MODEL_THREADS', '[PAD]', 'attention_mask', 'bge-m3', 'bge-reranker-v2-m3', 'input_ids', 'model.onnx', 'search_document: ', 'search_query: ', 'token_type_ids', 'tokenizer.json']

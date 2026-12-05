@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_wrappers.py
+# hypothesis_version: 6.148.7
+
+['Float4', 'Float8', 'Int2', 'Int4', 'Int8', 'IntNumeric', 'Oid']

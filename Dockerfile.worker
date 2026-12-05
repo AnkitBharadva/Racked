@@ -1,0 +1,16 @@
+FROM python:3.11.14-slim-bookworm AS build
+WORKDIR /build
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --prefix=/install --extra-index-url https://download.pytorch.org/whl/cpu \
+    'torch==2.10.0+cpu' 'torchvision==0.25.0+cpu' '.[worker,models]'
+
+FROM python:3.11.14-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN useradd --create-home --uid 10001 app \
+    && install -d -o app -g app /app /uploads /home/app/models /home/app/embedding-models
+WORKDIR /app
+COPY --from=build /install /usr/local
+USER app
+CMD ["sh", "-c", "python -m securerag.embeddings.service && exec python -m securerag.worker.run"]

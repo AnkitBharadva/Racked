@@ -1,0 +1,277 @@
+name: securerag
+
+x-healthcheck: &healthcheck
+  interval: 5s
+  timeout: 8s
+  retries: 12
+  start_period: 10s
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.14.1
+    read_only: true
+    tmpfs: [/tmp, /qdrant/snapshots]
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}
+      QDRANT__SERVICE__JWT_RBAC: "true"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks: [qdrant_backend]
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/6333
+          printf 'GET /readyz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          read -r status <&3
+          [[ "$$status" == "HTTP/1.1 200 "* ]]
+
+  qdrant-query:
+    image: nginx:1.30.0-alpine
+    volumes:
+      - ./docker/qdrant-query.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [internal, qdrant_backend]
+    depends_on:
+      qdrant: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:6333/readyz]
+
+  falkordb:
+    image: falkordb/falkordb:v4.8.0
+    environment:
+      REDIS_ARGS: "--requirepass ${FALKORDB_PASSWORD:?Set FALKORDB_PASSWORD in .env}"
+      REDISCLI_AUTH: ${FALKORDB_PASSWORD}
+    volumes:
+      - falkordb_data:/data
+    networks: [internal]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD-SHELL, 'redis-cli ping | grep -qx PONG']
+
+  postgres:
+    image: postgres:16.11-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      RAG_API_PASSWORD: ${RAG_API_PASSWORD:?Set RAG_API_PASSWORD in .env}
+      RAG_INGEST_PASSWORD: ${RAG_INGEST_PASSWORD:?Set RAG_INGEST_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+
+  redis:
+    image: redis:7.4.7-alpine
+    command: [redis-server, --appendonly, "yes"]
+    volumes:
+      - redis_data:/data
+    networks: [internal]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD-SHELL, 'redis-cli ping | grep -qx PONG']
+
+  api:
+    image: securerag-api:local
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      RAG_API_PASSWORD: ${RAG_API_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
+      TMPDIR: /uploads
+      QDRANT_URL: http://qdrant-query:6333
+      FALKORDB_HOST: ${FALKORDB_HOST:-falkordb}
+      FALKORDB_PORT: ${FALKORDB_PORT:-6379}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      HF_HOME: /home/app/models
+      MODEL_ROOT: /home/app/embedding-models
+      MODEL_THREADS: ${MODEL_THREADS:-2}
+      MODEL_BREAKER_FAILURES: ${MODEL_BREAKER_FAILURES:-2}
+      MODEL_BREAKER_COOLDOWN_SECONDS: ${MODEL_BREAKER_COOLDOWN_SECONDS:-30}
+      EMBED_PRIMARY: ${EMBED_PRIMARY:-bge-m3}
+      EMBED_FALLBACK: ${EMBED_FALLBACK:-nomic-embed-text-v1.5}
+      RERANKER_MODEL: ${RERANKER_MODEL:-bge-reranker-v2-m3}
+    volumes:
+      - api_model_cache:/home/app/models
+      - embedding_models:/home/app/embedding-models
+      - upload_spool:/uploads
+    networks: [internal, app]
+    depends_on:
+      qdrant-query: {condition: service_healthy}
+      qdrant-signer: {condition: service_healthy}
+      worker: {condition: service_healthy}
+      falkordb: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=6).close()"]
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      POSTGRES_DB: ${POSTGRES_DB}
+      RAG_INGEST_PASSWORD: ${RAG_INGEST_PASSWORD}
+      DOCLING_ARTIFACTS: ${DOCLING_ARTIFACTS:-}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      HF_HOME: /home/app/models
+      MODEL_ROOT: /home/app/embedding-models
+      MODEL_THREADS: ${MODEL_THREADS:-2}
+      EMBED_PRIMARY: ${EMBED_PRIMARY:-bge-m3}
+      EMBED_FALLBACK: ${EMBED_FALLBACK:-nomic-embed-text-v1.5}
+    volumes:
+      - worker_model_cache:/home/app/models
+      - embedding_models:/home/app/embedding-models
+      - upload_spool:/uploads
+    networks: [internal, worker_egress, qdrant_backend]
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python, -c, "import os, socket, sys; from redis import Redis; from rq import Worker; redis = Redis.from_url(os.environ['REDIS_URL'], socket_timeout=3); sys.exit(not any(worker.name == socket.gethostname() for worker in Worker.all(connection=redis)))"]
+
+  qdrant-signer:
+    image: securerag-api:local
+    command: [uvicorn, securerag.worker.qdrant_signer:app, --host, 0.0.0.0, --port, "8001"]
+    environment:
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      QDRANT_JWT_TTL_SECONDS: ${QDRANT_JWT_TTL_SECONDS:-60}
+      POSTGRES_DB: ${POSTGRES_DB}
+      RAG_API_PASSWORD: ${RAG_API_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+    networks: [internal]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/healthz', timeout=5).close()"]
+
+  qdrant-leakage:
+    image: qdrant/qdrant:v1.14.1
+    profiles: [leakage]
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+      QDRANT__SERVICE__JWT_RBAC: "true"
+    tmpfs: [/qdrant/storage]
+    networks: [leakage_backend]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, bash, -ec, ': >/dev/tcp/127.0.0.1/6333']
+
+  leakage:
+    image: securerag-api:local
+    profiles: [leakage]
+    command: [python, /checks/check_qdrant.py]
+    environment:
+      QDRANT_URL: http://qdrant-leakage:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    volumes:
+      - ./tests/leakage:/checks:ro
+    networks: [internal, leakage_backend]
+    depends_on:
+      qdrant-leakage: {condition: service_healthy}
+      api: {condition: service_healthy}
+
+  pdf-leakage:
+    image: securerag-api:local
+    profiles: [leakage]
+    command: [python, /checks/check_pdf.py]
+    environment:
+      QDRANT_URL: http://qdrant-query:6333
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    volumes:
+      - ./tests/leakage:/checks:ro
+      - ./.cache/pdf-fixtures:/fixtures:ro
+      - upload_spool:/uploads:ro
+    networks: [internal]
+    depends_on:
+      api: {condition: service_healthy}
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      target: frontend
+    networks: [app]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health', timeout=5).close()"]
+
+  seed:
+    image: securerag-api:local
+    profiles: [seed]
+    command: [python, /app/seed_demo.py]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    networks: [internal]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  # Phase 5 will add the CPU or Groq-vision vlm-fallback profile.
+  vlm:
+    image: vllm/vllm-openai:v0.11.2
+    profiles: [gpu]
+    command: [--model, "${VLM_MODEL:-Qwen/Qwen3-VL-4B-Instruct}", --host, 0.0.0.0]
+    ipc: host
+    volumes:
+      - vlm_model_cache:/root/.cache/huggingface
+    networks: [internal]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      <<: *healthcheck
+      start_period: 180s
+      test: [CMD, python3, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=5).close()"]
+
+networks:
+  internal:
+    internal: true
+  app:
+  worker_egress:
+  qdrant_backend:
+    internal: true
+  leakage_backend:
+    internal: true
+
+volumes:
+  qdrant_data:
+  falkordb_data:
+  postgres_data:
+  redis_data:
+  api_model_cache:
+  worker_model_cache:
+  vlm_model_cache:
+  upload_spool:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=256m,uid=10001,gid=10001,mode=0700
+  embedding_models:

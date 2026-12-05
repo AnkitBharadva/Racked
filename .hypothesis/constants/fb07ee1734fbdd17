@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\rq\command.py
+# hypothesis_version: 6.148.7
+
+['BaseWorker', 'Killing horse...', 'Redis', 'command', 'data', 'job_id', 'kill-horse', 'rq:pubsub:%s', 'shutdown', 'stop-job']

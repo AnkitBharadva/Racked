@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_conninfo_attempts_async.py
+# hypothesis_version: 6.148.7
+
+['%s', '/', '5432', ':', 'host', 'hostaddr', 'load_balance_hosts', 'port', 'prefer-standby', 'psycopg', 'random', 'standby', 'target_session_attrs']

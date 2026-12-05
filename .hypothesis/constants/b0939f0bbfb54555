@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\jwt\api_jws.py
+# hypothesis_version: 6.148.7
+
+[b'.', b'=', ',', ':', 'HS256', 'JWT', 'Not enough segments', 'alg', 'b64', 'crit', 'crypto', 'header', 'kid', 'none', 'payload', 'signature', 'typ', 'utf-8', 'verify_signature']

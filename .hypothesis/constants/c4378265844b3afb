@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\auth\tokens.py
+# hypothesis_version: 6.148.7
+
+['60', 'HS256', 'Invalid subject', 'Invalid tenant', 'JWT_ALGORITHM', 'JWT_SECRET', 'JWT_TTL_MINUTES', 'aud', 'exp', 'iss', 'require', 'securerag', 'securerag-api', 'sub', 'tenant_id']

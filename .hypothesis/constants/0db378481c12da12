@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\redis\asyncio\retry.py
+# hypothesis_version: 6.148.7
+
+['AbstractBackoff', 'T', '_backoff', '_retries', '_supported_errors']

@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\dbapi20.py
+# hypothesis_version: 6.148.7
+
+[1970, 'BINARY', 'DATETIME', 'NUMBER', 'ROWID', 'STRING']

@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\embeddings\service.py
+# hypothesis_version: 6.148.7
+
+['2', '30', 'EMBED_FALLBACK', 'EMBED_PRIMARY', 'RERANKER_MODEL', 'T', '__main__', 'bge', 'bge-m3', 'bge-reranker-v2-m3', 'circuit', 'fallback', 'model_warmup_failed', 'nomic', 'pending', 'primary', 'ready', 'reranker', 'reranker_unavailable', 'unavailable', 'warmup']

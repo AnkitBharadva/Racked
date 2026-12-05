@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\auth\routes.py
+# hypothesis_version: 6.148.7
+
+[128, 401, 1024, '/auth', '/login', 'Bearer', 'Invalid credentials', 'WWW-Authenticate', 'auth', 'bearer', 'unused credential']

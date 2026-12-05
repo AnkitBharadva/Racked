@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\structlog\testing.py
+# hypothesis_version: 6.148.7
+
+['CapturedCall', 'CapturingLogger', 'LogCapture', 'ReturnLogger', 'ReturnLoggerFactory', 'capture_logs', 'log_level', 'processors']

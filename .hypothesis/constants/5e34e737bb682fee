@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\jwt\jwks_client.py
+# hypothesis_version: 6.148.7
+
+[300, 'header', 'http', 'https', 'kid', 'sig', 'verify_signature']

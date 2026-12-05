@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\pq\__init__.py
+# hypothesis_version: 6.148.7
+
+['ConnStatus', 'Conninfo', 'ConninfoOption', 'DiagnosticField', 'ExecStatus', 'Format', 'PGconn', 'PGnotify', 'PGresAttDesc', 'PSYCOPG_IMPL', 'Ping', 'PipelineStatus', 'PollingStatus', 'Trace', 'TransactionStatus', 'binary', 'c', 'error_message', 'python', 'version', 'version_pretty']

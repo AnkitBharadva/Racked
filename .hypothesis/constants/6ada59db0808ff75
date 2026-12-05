@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_tpc.py
+# hypothesis_version: 6.148.7
+
+[2147483648, 'bad Xid format', 'psycopg']

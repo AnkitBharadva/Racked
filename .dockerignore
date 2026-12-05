@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+.venv
+.cache
+**/__pycache__
+**/*.egg-info
+.pytest_cache
+.mypy_cache
+.ruff_cache
+data
+model-cache
+qdrant_storage
+uploads_tmp

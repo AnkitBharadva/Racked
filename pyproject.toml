@@ -1,0 +1,87 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "securerag"
+version = "0.0.1"
+description = "Racked, an access-controlled multimodal retrieval system"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pydantic==2.12.5", "structlog==25.5.0"]
+
+[project.optional-dependencies]
+api = [
+    "argon2-cffi==25.1.0",
+    "fastapi==0.124.4",
+    "httpx==0.28.1",
+    "psycopg[binary]==3.2.13",
+    "PyJWT==2.15.1",
+    "python-multipart==0.0.22",
+    "redis==5.2.1",
+    "rq==2.3.3",
+    "uvicorn==0.38.0",
+]
+worker = [
+    "docling-slim[convert-core,format-pdf,models-local]==2.156.0",
+    "docling-core[chunking]==2.109.0",
+    "httpx==0.28.1",
+    "opencv-python-headless==4.12.0.88",
+    "psycopg[binary]==3.2.13",
+    "pypdfium2==4.30.0",
+    "redis==5.2.1",
+    "rq==2.3.3",
+]
+models = [
+    "huggingface-hub==1.30.0",
+    "numpy==2.2.6",
+    "onnxruntime==1.23.2",
+    "tokenizers==0.22.2",
+]
+frontend = ["streamlit==1.52.1"]
+dev = [
+    "hypothesis==6.148.7",
+    "mypy==1.19.0",
+    "pytest==8.4.2",
+    "pytest-asyncio==1.3.0",
+    "reportlab==4.4.10",
+    "ruff==0.14.8",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["docling.*", "docling_core.*", "pypdfium2.*", "rq.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["securerag.auth.*", "securerag.vectorstore.*", "securerag.graph.*"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["huggingface_hub.*", "numpy.*", "onnxruntime.*", "tokenizers.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "unit: isolated tests",
+    "integration: service integration tests",
+    "leakage: access-control leakage tests",
+    "eval: retrieval and grounding evaluations",
+]

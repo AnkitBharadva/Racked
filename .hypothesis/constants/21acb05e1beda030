@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\policy\access.py
+# hypothesis_version: 6.148.7
+
+['clearance', 'groups', 'tenant_id', 'user_id']

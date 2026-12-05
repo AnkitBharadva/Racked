@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\rq\worker_registration.py
+# hypothesis_version: 6.148.7
+
+[1000, 'BaseWorker', 'Pipeline', 'Queue', 'Redis', 'rq:workers', 'rq:workers:%s']

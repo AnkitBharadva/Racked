@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\rq\defaults.py
+# hypothesis_version: 6.148.7
+
+[120, 420, 500, 31536000, '%H:%M:%S', 'redis.Redis', 'rq.Queue', 'rq.Worker', 'rq.job.Job']

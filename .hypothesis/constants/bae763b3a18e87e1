@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_connection_base.py
+# hypothesis_version: 6.148.7
+
+[b' ', b'BEGIN', b'COMMIT', b'DEALLOCATE ', b'DEALLOCATE ALL', b'DEFERRABLE', b'ISOLATION LEVEL', b'NOT DEFERRABLE', b'READ ONLY', b'READ WRITE', b'ROLLBACK', 0.0, 'CursorRow', '_', '_pool', 'autocommit', 'deferrable', 'isolation_level', 'pgconn', 'psycopg', 'read_only', '{} PREPARED {}']

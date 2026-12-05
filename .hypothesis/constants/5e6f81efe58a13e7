@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\rq\intermediate_queue.py
+# hypothesis_version: 6.148.7
+
+[3600, 'BaseWorker', 'Queue']

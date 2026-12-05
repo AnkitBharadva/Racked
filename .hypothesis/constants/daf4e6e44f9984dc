@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\abc.py
+# hypothesis_version: 6.148.7
+
+['BaseConnection[Any]', 'Buffer | None', 'ConnectionType', 'RV', 'Ready | int', 'Wait', 'sql.Composed', 'sql.SQL', 'tuple[int, Wait]']

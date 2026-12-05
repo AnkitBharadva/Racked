@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\ingestion\acl_tagger.py
+# hypothesis_version: 6.148.7
+
+['bbox', 'chunk_id', 'doc_id', 'heading_path', 'json', 'locations', 'modality', 'page', 'source_name', 'source_sha256', 'text']

@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\click\_compat.py
+# hypothesis_version: 6.148.7
+
+[438, '-', 'O_BINARY', 'a', 'ascii', 'b', 'buffer', 'color', 'cygwin', 'encoding', 'errors', 'ipykernel.', 'nt', 'r', 'read1', 'readable', 'replace', 'seekable', 'stderr', 'stdin', 'stdout', 'strict', 'utf-8', 'w', 'win', 'writable', 'x']

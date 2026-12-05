@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\policy\qdrant.py
+# hypothesis_version: 6.148.7
+
+['allowed_groups', 'allowed_users', 'clearance', 'groups', 'key', 'match', 'must', 'tenant_id', 'user_id', 'value']

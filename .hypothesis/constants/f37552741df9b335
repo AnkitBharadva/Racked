@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_adapters_map.py
+# hypothesis_version: 6.148.7
+
+['.', 'RV', 'psycopg.adapt', 'type[RV]']

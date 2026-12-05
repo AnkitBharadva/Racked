@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\embeddings\assets.py
+# hypothesis_version: 6.148.7
+
+['.cache/models', 'MODEL_ROOT', '__main__', 'aapot/bge-m3-onnx', 'bge-m3', 'bge-reranker-v2-m3', 'model.onnx', 'tokenizer.json']

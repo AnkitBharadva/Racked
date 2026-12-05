@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\structlog\twisted.py
+# hypothesis_version: 6.148.7
+
+['_structlog', '_stuff', '_why', 'err', 'error', 'event', 'exception', 'message', 'msg', 'system', 'verbose']

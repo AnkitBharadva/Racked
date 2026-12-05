@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\types\uuid.py
+# hypothesis_version: 6.148.7
+
+['uuid', 'uuid.UUID']

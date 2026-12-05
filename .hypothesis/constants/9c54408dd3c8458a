@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\rq\queue.py
+# hypothesis_version: 6.148.7
+
+[180, 899, ', ', '<{0} {1}>', 'EnqueueData', 'Job', 'JobDependencyType', 'Pipeline', 'Queue', 'Redis', 'Repeat', 'Retry', '__main__', 'args', 'async', 'at_front', 'default', 'depends_on', 'description', 'failure_ttl', 'func', 'group_id', 'job_class', 'job_id', 'job_timeout', 'kwargs', 'meta', 'on_failure', 'on_stopped', 'on_success', 'pipeline', 'repeat', 'result_ttl', 'retry', 'rq.queue', 'rq:queue:', 'rq:queues', 'status', 'sync', 'timeout', 'ttl', 'utf-8', '{0}({1!r})', '{0}_compact:{1}', '{0}{1}']

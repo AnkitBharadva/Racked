@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\rq\group.py
+# hypothesis_version: 6.148.7
+
+['EnqueueData', 'Group', 'Group(id={})', 'Pipeline', 'Redis', 'rq:group:', 'rq:groups', '{0}{1}']

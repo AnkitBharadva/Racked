@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\structlog\_config.py
+# hypothesis_version: 6.148.7
+
+['%Y-%m-%d %H:%M:%S', 'FORCE_COLOR', 'NO_COLOR', '__isabstractmethod__', 'context_class', 'isatty', 'logger_factory', 'processors', 'wrapper_class']

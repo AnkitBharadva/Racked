@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\types\numpy.py
+# hypothesis_version: 6.148.7
+
+['numpy.bool', 'numpy.bool_', 'numpy.float16', 'numpy.float32', 'numpy.float64', 'numpy.int16', 'numpy.int32', 'numpy.int64', 'numpy.int8', 'numpy.longlong', 'numpy.uint16', 'numpy.uint32', 'numpy.uint64', 'numpy.uint8', 'numpy.ulonglong']

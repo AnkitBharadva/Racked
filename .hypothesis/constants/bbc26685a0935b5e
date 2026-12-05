@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\types\bool.py
+# hypothesis_version: 6.148.7
+
+[b'\x00', b'\x01', b'f', b'false', b't', b'true', 'bool']

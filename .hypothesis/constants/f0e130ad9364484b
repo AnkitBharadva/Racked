@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\rq\local.py
+# hypothesis_version: 6.148.7
+
+['<%s storages: %d>', '<%s unbound>', '_LocalProxy__local', '__dict__', '__ident_func__', '__local', '__members__', '__name__', '__release_local__', '__storage__', 'object unbound', 'stack']

@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\redis\typing.py
+# hypothesis_version: 6.148.7
+
+['AnyChannelT', 'AnyFieldT', 'AnyKeyT', 'AsyncConnectionPool', 'ConnectionPool', 'Encoder']

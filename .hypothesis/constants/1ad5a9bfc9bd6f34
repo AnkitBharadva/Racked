@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_copy_async.py
+# hypothesis_version: 6.148.7
+
+['AsyncConnection[Any]', 'psycopg', 'psycopg.copy', 'replace']

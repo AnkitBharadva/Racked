@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_struct.py
+# hypothesis_version: 6.148.7
+
+[1.0, '!H', '!I', '!d', '!f', '!h', '!i', '!q', '3f800000', 'tuple[float]', 'tuple[int]']

@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_cursor_base.py
+# hypothesis_version: 6.148.7
+
+['absolute', 'closed', 'no result', 'no result available', 'pipeline aborted', 'relative', 'size must be >= 1', 'the cursor is closed']

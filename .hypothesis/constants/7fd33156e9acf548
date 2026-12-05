@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_server_cursor_base.py
+# hypothesis_version: 6.148.7
+
+[100, ' ABSOLUTE', 'ALL', 'CLOSE {}', 'CURSOR', 'DECLARE', 'FOR', 'MOVE{} {} FROM {}', 'NO SCROLL', 'SCROLL', 'WITH HOLD', 'absolute', 'relative', 'the cursor is closed']

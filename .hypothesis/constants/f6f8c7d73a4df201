@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\ingestion\queue.py
+# hypothesis_version: 6.148.7
+
+[300, 'REDIS_URL', 'redis://redis:6379/0']

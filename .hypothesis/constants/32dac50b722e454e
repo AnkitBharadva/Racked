@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\_compat.py
+# hypothesis_version: 6.148.7
+
+['Counter', 'Deque', 'LiteralString', 'R', 'Self', 'TypeAlias', 'TypeGuard', 'TypeVar', 'ZoneInfo', 'cache', 'to_thread']

@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\types\enum.py
+# hypothesis_version: 6.148.7
+
+['E', '_dump_map', '_load_map', 'dict[E, bytes]', 'dict[bytes, E]', 'enum', 'format', 'oid', 'replace', 'type[E]']

@@ -1,0 +1,4 @@
+# file: D:\Racked\.venv\phase1-packages\psycopg\types\composite.py
+# hypothesis_version: 6.148.7
+
+[b'"', b'""', b'(', b'()', b'(["\\\\])\\1', b'([\\\\\\"])', b')', b',', b'[",\\\\\\s()]', b'\\1', b'\\1\\1', '!Ii', '_field_types', 'factory', 'fields_types', 'oid', 'record', 'tuple[int, int]']

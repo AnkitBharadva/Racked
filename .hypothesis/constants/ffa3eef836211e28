@@ -1,0 +1,4 @@
+# file: D:\Racked\src\securerag\api\ingest.py
+# hypothesis_version: 6.148.7
+
+[128, 202, 255, 256, 403, 404, 411, 413, 415, 422, 503, 1024, 20000, 65536, 2147483647, '.pdf', '/', '/ingest', '/{job_id}', '10485760', 'Invalid filename', 'Invalid grants', 'Job not found', 'MAX_UPLOAD_BYTES', 'POST', 'Upload denied', 'Upload unavailable', '\\', 'admin', 'content-length', 'ingestion', 'job_id', 'needs_vlm_pages', 'reason', 'status', 'uploader', 'xb']
