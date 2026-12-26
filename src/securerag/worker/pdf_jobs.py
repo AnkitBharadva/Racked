@@ -1,32 +1,22 @@
-import os
-from typing import Any
 from uuid import UUID
 
 import structlog
-from psycopg import Connection, connect
-from psycopg.rows import dict_row
 from rq.job import Job
 
 from securerag.embeddings.service import ModelServices
-from securerag.ingestion.contracts import upload_path
+from securerag.ingestion.contracts import upload_path, utc_source_day
 from securerag.ingestion.pipeline import prepare, replace_index
 from securerag.policy.access import AccessMetadata
 from securerag.vectorstore.writer import VectorWriter
+from securerag.worker.graph_jobs import complete_graph, mark_graph
+from securerag.worker.store import connect_ingest as _connect_ingest
 
 log = structlog.get_logger()
 
 
-def _connect_ingest() -> Connection[dict[str, Any]]:
-    return connect(
-        host="postgres", dbname=os.environ["POSTGRES_DB"], user="rag_ingest",
-        password=os.environ["RAG_INGEST_PASSWORD"], row_factory=dict_row,
-        autocommit=True, connect_timeout=5,
-    )
-
-
 def mark_failed(job: Job, *_: object) -> None:
-    job_id, doc_id = job.args
-    upload_path(UUID(job_id)).unlink(missing_ok=True)
+    job_id, doc_id, *kind = job.args
+    upload_path(UUID(job_id), kind[0] if kind else "pdf").unlink(missing_ok=True)
     with _connect_ingest() as conn:
         conn.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (doc_id,))
         row = conn.execute(
@@ -42,6 +32,7 @@ def mark_failed(job: Job, *_: object) -> None:
         if row is None:
             return
         if row["rollback_index"]:
+            mark_graph(conn, row["tenant_id"], [doc_id], "failed")
             try:
                 VectorWriter().delete_by_doc_id(row["tenant_id"], doc_id)
             except Exception:
@@ -60,18 +51,23 @@ def mark_failed(job: Job, *_: object) -> None:
 
 
 def ingest_pdf(job_id: str, doc_id: str) -> None:
+    ingest_document(job_id, doc_id, "pdf")
+
+
+def ingest_document(job_id: str, doc_id: str, source_type: str) -> None:
     job_uuid, doc_uuid = UUID(job_id), UUID(doc_id)
-    path = upload_path(job_uuid)
+    path = upload_path(job_uuid, source_type)
     try:
         with _connect_ingest() as conn:
             conn.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (doc_id,))
             row = conn.execute(
                 """
-                SELECT j.*, d.source_sha256, d.status AS prior_status
+                SELECT j.*, d.source_sha256, d.status AS prior_status, d.created_at
                 FROM ingest_jobs j JOIN documents d USING (tenant_id, doc_id)
                 WHERE j.job_id = %s AND j.doc_id = %s AND j.status = 'queued'
+                  AND d.source_type = %s
                 """,
-                (job_uuid, doc_uuid),
+                (job_uuid, doc_uuid, source_type),
             ).fetchone()
             if row is None:
                 return
@@ -94,9 +90,11 @@ def ingest_pdf(job_id: str, doc_id: str) -> None:
                 acl = AccessMetadata.model_validate(row)
                 prepared = prepare(
                     path, doc_uuid, row["source_name"], row["source_sha256"],
-                    acl, ModelServices().embeddings,
+                    acl, ModelServices().embeddings, source_type,
+                    source_date=utc_source_day(row.get("created_at")),
                 )
                 path.unlink(missing_ok=True)
+                mark_graph(conn, acl.tenant_id, [doc_id], "pending")
                 conn.execute(
                     "UPDATE ingest_jobs SET index_started = true WHERE job_id = %s", (job_uuid,),
                 )
@@ -128,7 +126,7 @@ def ingest_pdf(job_id: str, doc_id: str) -> None:
                     )
             except Exception as error:
                 path.unlink(missing_ok=True)
-                log.warning("pdf_ingest_failed", job_id=job_id, stage=stage,
+                log.warning("ingest_failed", job_id=job_id, stage=stage,
                             error_type=type(error).__name__)
                 if stage == "index":
                     try:
@@ -145,5 +143,9 @@ def ingest_pdf(job_id: str, doc_id: str) -> None:
                         conn.execute(
                             "UPDATE documents SET status = 'failed' WHERE doc_id = %s", (doc_uuid,),
                         )
+                return
+            complete_graph(
+                conn, acl.tenant_id, [doc_id], [point["payload"] for point in prepared.points],
+            )
     finally:
         path.unlink(missing_ok=True)

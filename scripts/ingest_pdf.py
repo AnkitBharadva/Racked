@@ -1,6 +1,7 @@
 import argparse
 import getpass
 import json
+import mimetypes
 import os
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import httpx
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Queue a PDF through the ingestion API.")
+    parser = argparse.ArgumentParser(description="Queue a document, image, or audio file.")
     parser.add_argument("file", type=Path)
     args = parser.parse_args()
     username = os.getenv("INGEST_USERNAME") or input("Uploader username: ")
@@ -31,7 +32,7 @@ def main() -> None:
                 headers={"Authorization": f"Bearer {token}"},
                 data={"classification": classification, "allowed_groups": groups,
                       "allowed_users": users},
-                files={"file": (args.file.name, source, "application/pdf")},
+                files={"file": (args.file.name, source, mimetypes.guess_type(args.file.name)[0])},
             )
         response.raise_for_status()
         print(response.json()["job_id"])

@@ -31,15 +31,16 @@ class PreparedDocument:
 
 def prepare(
     path: Path, doc_id: UUID, source_name: str, source_sha256: str,
-    acl: AccessMetadata, embeddings: EmbeddingService,
+    acl: AccessMetadata, embeddings: EmbeddingService, source_type: str = "pdf",
+    *, source_date: int | None = None,
 ) -> PreparedDocument:
-    parsed = parse(path, "pdf")
+    parsed = parse(path, source_type)
     if len(parsed.chunks) > MAX_CHUNKS:
-        raise ValueError("PDF chunk limit exceeded")
+        raise ValueError("Document chunk limit exceeded")
     tagged = [
         attach_acl(
             chunk, position, doc_id=doc_id, source_name=source_name,
-            source_sha256=source_sha256, acl=acl,
+            source_sha256=source_sha256, acl=acl, source_date=source_date,
         )
         for position, chunk in enumerate(parsed.chunks)
     ]

@@ -11,8 +11,11 @@ RUN pip install --no-cache-dir --prefix=/install '.[frontend]'
 
 FROM python:3.11.14-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN python -m pip install --no-cache-dir --upgrade \
+    'pip==26.3.1' 'setuptools==84.2.1' 'wheel==0.46.2'
 RUN useradd --create-home --uid 10001 app \
     && install -d -o app -g app /app /uploads /home/app/models /home/app/embedding-models
+RUN install -d -o app -g app /home/app/vlm-cache /home/app/vlm-fallback
 WORKDIR /app
 USER app
 
@@ -24,4 +27,4 @@ CMD ["streamlit", "run", "/app/frontend.py", "--server.address=0.0.0.0", "--serv
 FROM runtime AS api
 COPY --from=api-build /install /usr/local
 COPY scripts/seed_demo.py /app/seed_demo.py
-CMD ["uvicorn", "securerag.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "securerag.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

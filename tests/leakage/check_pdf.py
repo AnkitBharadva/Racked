@@ -34,17 +34,17 @@ def token_for(client, name):
     return response.json()["access_token"]
 
 
-def send(client, token, name, data, level, groups, users):
+def send(client, token, name, data, level, groups, users, mime="application/pdf"):
     return client.post(
         "/ingest",
         headers={"Authorization": f"Bearer {token}"},
-        files={"file": (name, data, "application/pdf")},
+        files={"file": (name, data, mime)},
         data={"classification": str(level), "allowed_groups": json.dumps(groups),
               "allowed_users": json.dumps(users)},
     )
 
 
-def await_job(client, token, response, expected):
+def await_job(client, token, response, expected, source_type="pdf"):
     from uuid import UUID
 
     assert response.status_code == 202, (response.status_code, response.text)
@@ -55,7 +55,7 @@ def await_job(client, token, response, expected):
         result = status.json()
         if result["status"] in ("ready", "failed"):
             assert result["status"] == expected, result
-            assert not upload_path(job_id).exists(), "raw PDF leaked into upload spool"
+            assert not upload_path(job_id, source_type).exists(), "raw file in upload spool"
             return job_id
         time.sleep(2)
     raise AssertionError("ingest job timed out")
@@ -110,8 +110,8 @@ def main():
         scanned_status = client.get(
             f"/ingest/{scanned_id}", headers={"Authorization": f"Bearer {uploader}"},
         ).json()
-        assert scanned_status["needs_vlm_pages"] == [1]
-        assert not list(Path("/uploads").glob("*.pdf")), "unexpected spool file"
+        assert scanned_status["needs_vlm_pages"] == ([] if os.getenv("VLM_BASE_URL") else [1])
+        assert not list(Path("/uploads").iterdir()), "unexpected spool file"
     print("PDFs indexed with provenance; canary matrix, replacement, and cleanup passed.")
 
 

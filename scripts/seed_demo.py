@@ -11,6 +11,20 @@ USERS = (
     ("acme", "eve", 1, ()),
     ("globex", "mallory", 3, ("hr",)),
 )
+REGION_GROUPS = (
+    ("acme", "finance", "finance"),
+    ("acme", "engineering", "engineering"),
+    ("acme", "people", "hr"),
+    ("acme", "archive", "orders-archive"),
+    ("globex", "people", "hr"),
+)
+ORDERS = (
+    ("acme", 88, "Aster", "finance", 1284.50, "approved", "CANARY-ORD-88", "MASK-ORD-88"),
+    ("acme", 89, "Birch", "engineering", 230.00, "ordered", "CANARY-ORD-89", "MASK-ORD-89"),
+    ("acme", 90, "Cedar", "archive", 90.00, "closed", "CANARY-ORD-90", "MASK-ORD-90"),
+    ("acme", 91, "Dahlia", "people", 75.00, "approved", "CANARY-ORD-91", "MASK-ORD-91"),
+    ("globex", 188, "Fern", "people", 800.00, "approved", "CANARY-ORD-GLOBEX", "MASK-ORD-GLOBEX"),
+)
 
 
 def main() -> None:
@@ -49,6 +63,21 @@ def main() -> None:
             """UPDATE users SET role = CASE user_id WHEN 'alice' THEN 'uploader' ELSE 'admin' END
                WHERE tenant_id = 'acme' AND user_id IN ('alice', 'dave') AND role = 'reader'""",
         )
+        connection.execute(
+            "INSERT INTO groups VALUES ('acme', 'orders-archive') ON CONFLICT DO NOTHING",
+        )
+        with connection.cursor() as cursor:
+            cursor.executemany(
+                """INSERT INTO region_group_map (tenant_id, region, group_id)
+                   VALUES (%s, %s, %s) ON CONFLICT DO NOTHING""",
+                REGION_GROUPS,
+            )
+            cursor.executemany(
+                """INSERT INTO orders (tenant_id, id, customer, region, amount, status,
+                   canary, internal_note) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                   ON CONFLICT DO NOTHING""",
+                ORDERS,
+            )
     print("Demo tenants and users seeded.")
 
 

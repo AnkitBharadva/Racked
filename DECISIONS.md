@@ -99,3 +99,130 @@
   alphanumeric characters to Phase 5.
   [Docling pipeline options](https://github.com/docling-project/docling/blob/v2.156.0/docling/datamodel/pipeline_options.py)
   [HybridChunker](https://github.com/docling-project/docling-core/blob/v2.109.0/docling_core/transforms/chunker/hybrid_chunker.py)
+
+## Phase 5
+
+- vLLM 0.11.2 accepts a base64 data URL as an OpenAI `image_url` content
+  part. The API returns model-generated text, so the worker validates its
+  OCR JSON and boxes. Qwen3-VL uses top-left coordinates on a 0–1000
+  scale. The worker maps tile coordinates to normalized page coordinates.
+  The 960-pixel tile limit is an application bound. vLLM also enforces its
+  configured model context and per-prompt multimodal limit.
+  [vLLM multimodal inputs](https://docs.vllm.ai/en/v0.11.2/features/multimodal_inputs/)
+  [Qwen3-VL grounding](https://github.com/QwenLM/Qwen3-VL/blob/main/cookbooks/2d_grounding.ipynb)
+- The CPU profile serves pinned quantized Qwen3-VL-2B weights via llama.cpp
+  on the same internal OpenAI-compatible endpoint. Provision model files
+  separately so neither VLM profile needs network access during inference.
+- Require exact recovery of four critical tokens on each synthetic invoice
+  format. The checked fields are the canary ID, invoice ID, date, and
+  currency amount. This threshold describes the demo fixtures.
+
+## Phase 6
+
+- Use faster-whisper 1.2.1 with CPU INT8 and voice activity detection.
+  Model files are explicitly provisioned into a read-only host bind mount.
+  The default is large-v3. Use tiny.en for a low-memory English fixture run.
+  Pin PyAV 18.1.1 for the worker's Python 3.11 runtime.
+  [Faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper/tree/v1.2.1)
+- Decode only the allowed audio containers with FFmpeg using pipes and
+  cap decoded PCM before transcription. Hosted Groq is opt-in and
+  requests verbose JSON segment timestamps and confidence fields. Local
+  and hosted transcripts share the chunk builder and carry source ACLs.
+  [Groq speech-to-text](https://console.groq.com/docs/speech-to-text)
+- Use the minimum available segment score when every score is present.
+  Unavailable scores and scores below 0.5 are marked low confidence.
+  This score is a review signal rather than a calibrated probability.
+- The synthetic board recording uses Windows speech synthesis with
+  three seconds of leading silence. Its first utterance starts with
+  the spoken canary "Canary Exec, two two eight six". The live test uses
+  an anchor 3.4 seconds into the audio and searches under all six demo ACLs.
+
+## Phase 7
+
+- Allowlist the `orders` table and `region_group_map` rule. Use a fixed,
+  parameterized tenant join. Require an admin role both when registering
+  and when claiming a job. Source mappings determine the row grants.
+- Exclude `internal_note` from the worker's PostgreSQL column privileges.
+  Serialize it as a redaction marker and mask configured fields before
+  computing the index fingerprint or running any embedding model.
+- Use a stable tenant/table/primary-key identity. Persist a pending state
+  before replacing points and remove stale points before embedding so a
+  model failure cannot preserve earlier grants for rows already identified
+  as changed. Qdrant deletion supports tenant, modality, and document ID
+  filters in the pinned release.
+  [Qdrant 1.14 delete points](https://api.qdrant.tech/v-1-14-x/api-reference/points/delete-points)
+
+## Phase 8
+
+- Use the Qdrant 1.14 Query API with `{"fusion":"rrf"}`. Apply each
+  scope's JWT and body ACL in both prefetch branches and at the top level.
+  Merge overlapping scopes by keeping the highest score per point.
+  The Nomic path uses a single dense query with the same filters.
+  [Qdrant 1.14 Query API](https://api.qdrant.tech/v-1-14-x/api-reference/search/query-points)
+- Store source days as UTC date ordinals. Date-range requests exclude
+  points without a date. Files take the first registration timestamp.
+  Orders take their creation timestamp, with existing orders assigned
+  the migration timestamp.
+- Use the active embedding tokenizer for the Phase 8 context budget.
+  Keep the exact locator and original chunk ID in the source map.
+  Context blocks escape delimiter characters in the chunk text.
+- The debug API is admin-only and returns Qdrant retrieval scores.
+  Result order reflects reranking when available. Run the synthetic,
+  fixture, and relevance checks against the same secure retrieval path.
+
+## Phase 9
+
+- Use the pinned FalkorDB 4.8.0 server with Redis 5.2.1 as its transport.
+  Use tenant-specific graph keys, fixed Cypher templates, and JSON-encoded
+  scalar and list parameters. FalkorDB's standard reply renders path arrays
+  as display strings. The read boundary uses the typed compact format and
+  accepts only the string and list result types its templates return.
+  [FalkorDB 4.8.0](https://github.com/FalkorDB/FalkorDB/releases/tag/v4.8.0)
+  · [Read-only command](https://docs.falkordb.com/commands/graph.ro-query)
+- Check the current user's memberships and ready graph source IDs before
+  traversal. PostgreSQL advisory locks coordinate graph readiness changes
+  with reads so interrupted replacements and newly restricted edges remain
+  excluded. Parallel edges retain the source's grants and chunk identity.
+- Keep hosted extraction disabled by default. Groq strict JSON output is
+  validated locally. Extraction receives chunk text and cannot select
+  queries, scopes, or graph keys.
+  [Groq structured outputs](https://console.groq.com/docs/structured-outputs)
+
+## Phase 10
+
+- Request strict JSON Schema output from Groq and validate it again locally.
+  Default both models to `openai/gpt-oss-20b`. Retry an invalid or transient
+  response once, with per-call timeouts and a 40-second generation budget.
+  The provider receives the question and authorized context for drafting.
+  Verification receives only the candidate claim and its cited passages.
+  [Groq Structured Outputs](https://console.groq.com/docs/structured-outputs)
+- Apply lexical overlap and numeric containment before deciding entailment.
+  The overlap threshold is 0.60 for ordinary passages and 0.85 when any
+  cited passage has an OCR disagreement or low ASR confidence. This can
+  reject valid paraphrases. The entailment step is a model judgment.
+- Audit one final result per answer request. Preserve the independent
+  retrieval audit for the existing debug endpoint. Build citations from
+  exact retrieved text and stored provenance.
+
+## Phase 11
+
+- Use an atomic PostgreSQL counter keyed by tenant and user for the query
+  limit. This shares the budget across API processes and keeps one row per
+  account. Rate-limited requests stop before retrieval or generation.
+- Return document metadata through a parameterized query over ready documents
+  and their grants. Admin audit reads go through a role- and tenant-scoped
+  function. The API role retains insert-only access to the raw audit table.
+- Keep demo credentials in the loopback Compose override. Switching accounts
+  replaces the token after normal API authentication and clears Streamlit
+  session state, including previously rendered answers and citations.
+
+## Phase 12
+
+- Keep captured access and SQL error logs free of request values. The
+  regression scanner checks known fixture markers, configured keys, and
+  generic token formats without printing matched lines.
+- Abort graph expansion after a degraded vector lookup. Independently
+  authorized vector results can still answer when graph access is unavailable.
+- Use a labelled fixture provider to measure citation plumbing and refusal
+  behavior offline. Record production model and dependency limits separately.
+  [Dependency audit](docs/dependency_audit.md)

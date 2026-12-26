@@ -5,3 +5,6 @@ services:
   frontend:
     ports:
       - "127.0.0.1:8501:8501"
+    environment:
+      RACKED_DEMO_SWITCH: '1'
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools==80.9.0"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -13,20 +13,25 @@ dependencies = ["pydantic==2.12.5", "structlog==25.5.0"]
 [project.optional-dependencies]
 api = [
     "argon2-cffi==25.1.0",
-    "fastapi==0.124.4",
+    "fastapi==0.166.0",
     "httpx==0.28.1",
     "psycopg[binary]==3.2.13",
     "PyJWT==2.15.1",
-    "python-multipart==0.0.22",
+    "python-multipart==0.0.34",
     "redis==5.2.1",
     "rq==2.3.3",
+    "starlette==1.10.0",
     "uvicorn==0.38.0",
 ]
 worker = [
+    "av==18.1.1",
+    "ctranslate2==4.9.2",
     "docling-slim[convert-core,format-pdf,models-local]==2.156.0",
     "docling-core[chunking]==2.109.0",
+    "faster-whisper==1.2.1",
     "httpx==0.28.1",
     "opencv-python-headless==4.12.0.88",
+    "pillow==13.0.0",
     "psycopg[binary]==3.2.13",
     "pypdfium2==4.30.0",
     "redis==5.2.1",
@@ -38,10 +43,11 @@ models = [
     "onnxruntime==1.23.2",
     "tokenizers==0.22.2",
 ]
-frontend = ["streamlit==1.52.1"]
+frontend = ["pillow==13.0.0", "requests==2.34.2", "streamlit==1.68.0"]
 dev = [
     "hypothesis==6.148.7",
     "mypy==1.19.0",
+    "pillow==13.0.0",
     "pytest==8.4.2",
     "pytest-asyncio==1.3.0",
     "reportlab==4.4.10",
@@ -50,6 +56,10 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"securerag.graph" = ["queries/*.cypher"]
+"securerag.generation" = ["prompts/*.md"]
 
 [tool.ruff]
 target-version = "py311"
@@ -63,7 +73,7 @@ python_version = "3.11"
 check_untyped_defs = true
 
 [[tool.mypy.overrides]]
-module = ["docling.*", "docling_core.*", "pypdfium2.*", "rq.*"]
+module = ["docling.*", "docling_core.*", "faster_whisper.*", "PIL.*", "pypdfium2.*", "rq.*"]
 follow_imports = "skip"
 ignore_missing_imports = true
 

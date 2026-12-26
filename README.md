@@ -1,5 +1,5 @@
 <div align="center">
-<pre>
+<pre aria-label="Racked">
 ██████╗    █████╗    ██████╗  ██╗  ██╗  ███████╗  ██████╗&#160;
 ██╔══██╗  ██╔══██╗  ██╔════╝  ██║ ██╔╝  ██╔════╝  ██╔══██╗
 ██████╔╝  ███████║  ██║       █████╔╝   █████╗    ██║  ██║
@@ -7,131 +7,89 @@
 ██║  ██║  ██║  ██║  ╚██████╗  ██║  ██╗  ███████╗  ██████╔╝
 ╚═╝  ╚═╝  ╚═╝  ╚═╝   ╚═════╝  ╚═╝  ╚═╝  ╚══════╝  ╚═════╝&#160;
 </pre>
+<p><strong>Multimodal search and cited answers with access controls enforced at retrieval.</strong></p>
+<p><a href="#quickstart">Quickstart</a> · <a href="docs/demo_script.md">Demo</a> · <a href="docs/technical-guide.md">Technical guide</a> · <a href="docs/evaluation.md">Evaluation</a></p>
 </div>
 
 <br>
 
-Racked is a self-hosted document retrieval system with access control enforced in Qdrant. It extracts text and tables from PDFs, indexes them with local embedding models, and restricts retrieval by tenant, clearance, group membership, and direct user grants.
+Racked is a self-hosted retrieval system for PDFs, images, recordings, and selected PostgreSQL records. It searches the sources the signed-in user can access and attaches exact evidence to verified claims. A citation can point to a table on a PDF page, a time range in a recording, or a single database row.
 
-Retrieved chunks include the source filename, content hash, page number, and bounding boxes, so callers can locate the original passage or table.
+## One question, two access scopes
 
-## Features
+Ask **“What is Sam Rivera’s annual salary?”** with the synthetic demo data loaded.
 
-- **Scoped retrieval.** Qdrant applies short-lived, read-only JWT scopes to each query. The retrieval service also sends matching filters in the request body.
-- **Background PDF ingestion.** FastAPI queues jobs for an RQ worker. Docling extracts text and Markdown tables with page geometry. Re-uploading the same PDF replaces its existing chunks. A memory-backed spool holds the original during processing.
-- **Local models with fallback.** BGE-M3 produces dense and sparse embeddings. Nomic fallback queries use the same access checks. If reranking fails, Racked preserves the retrieval order and marks the result as degraded.
+| Signed-in account | Result |
+| --- | --- |
+| **Alice** · HR | **$88,000**, cited to the salary table in `hr_salaries.pdf` with a page and bounding box. |
+| **Bob** · Engineering | “I couldn't find that in the documents you have access to.” |
 
-**Current milestone:** Phase 4 delivers PDF ingestion and secure retrieval. Image OCR, audio transcription, structured records, graph retrieval, and cited answers are planned. [Build roadmap](prompt-1.md)
+Bob receives the same refusal for a missing source. The demo account switcher clears the previous session’s answers and citations, and the tenant admin can inspect both query outcomes in the audit view. [Demo walkthrough](docs/demo_script.md)
+
+## What Racked indexes
+
+| Input | Processing | Citation |
+| --- | --- | --- |
+| Native PDF | Docling extracts text and tables | Page and bounding box |
+| PNG, JPEG, scanned PDF | Qwen3-VL OCR and captions, with Tesseract cross-checks | Page or image coordinates |
+| MP3, WAV, FLAC, Ogg | Whisper transcription with timed segments | Audio start and end |
+| PostgreSQL orders | Allowlisted sync with field masking and region grants | Table and primary key |
+
+## How a question becomes an answer
+
+```mermaid
+flowchart LR
+    UI[Streamlit or API client] --> API[FastAPI]
+    API --> Policy[(PostgreSQL identity and policy)]
+    API --> Search[SecureRetriever]
+    Search --> Signer[Scoped token signer]
+    Search --> Proxy[Query-only proxy]
+    Proxy --> Qdrant[(Qdrant)]
+    API --> Graph[(Optional FalkorDB expansion)]
+    Graph --> Search
+    Search --> Evidence[Ranked passages and source map]
+    Evidence --> Answer[Draft and verify claims]
+    Answer --> UI
+```
+
+Qdrant enforces short-lived scopes for tenant, clearance, and direct or group grants. Racked applies matching request filters to BGE-M3 hybrid search and to its Nomic fallback. Optional graph expansion checks every traversed edge and rechecks its candidate chunks through Qdrant. The answer service verifies claims against cited passages, then builds citations from the request’s source map. [Architecture](docs/architecture.md) · [Threat model](docs/threat_model.md)
+
+**Stack** · Python, FastAPI, Streamlit, PostgreSQL, Qdrant, FalkorDB, Redis/RQ, ONNX Runtime, Docker Compose
 
 ## Quickstart
 
-**Requirements:** Docker with Compose v2, Python 3.11+, and GNU Make for the shortcuts below. The default stack runs on CPU. The first model download requires internet access and several gigabytes of disk space.
-
-From the repository root:
+Use Docker with Compose v2, Python 3.11+, and GNU Make. The core PDF demo runs on CPU. The initial image build and model downloads require internet access and several gigabytes of disk space.
 
 ```sh
 cp .env.example .env
 python -m pip install -e '.[api,dev,models]'
-
-# Start the services, prepare Qdrant, and create demo accounts.
-make up
-make setup-vectors
-make seed
-
-# Download model weights into the shared Docker volume and warm them.
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build --wait
 make models
-docker compose up -d --force-recreate --wait worker api
-```
-
-The example credentials are intended for local demos. Configure unique database passwords, a Qdrant API key, a whitespace-free FalkorDB password, and a random JWT secret of at least 32 bytes for a shared setup. [Environment reference](.env.example)
-
-On PowerShell, use `Copy-Item .env.example .env` in place of `cp`. If GNU Make is unavailable, use these Compose commands in place of the corresponding Make targets:
-
-| Make target | Compose equivalent |
-| --- | --- |
-| `make up` | `docker compose up --build --wait` |
-| `make setup-vectors` | `docker compose exec -T worker python -m securerag.vectorstore.setup` |
-| `make seed` | `docker compose run --rm seed` |
-| `make models` | `docker compose run --rm --no-deps api python -m securerag.embeddings.assets` |
-
-### Try the PDF demo
-
-```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --force-recreate --wait worker api
 make test-pdf
 ```
 
-The demo generates and uploads synthetic handbook, salary, and engineering PDFs. Alice can retrieve the salary table, Bob can retrieve the engineering notes, and both can see the shared handbook. The suite also checks tenant isolation, duplicate uploads, malformed files, and image-only pages.
+On PowerShell, use `Copy-Item .env.example .env` for the first command. The PDF check sets up Qdrant, seeds the demo users, and uploads synthetic fixtures. Open the [Streamlit demo](http://127.0.0.1:8501) or [OpenAPI reference](http://127.0.0.1:8000/docs). Set `GROQ_API_KEY` in `.env` before starting the services to generate answers through Groq. With an empty key, you can still inspect the document lists and run the automated answer demo with `make test-e2e`, which uses a mocked provider.
 
-### Upload your own PDF
+The default Compose file keeps service ports private. The development override exposes the UI and API only on loopback and enables the demo switcher. Use the example credentials with synthetic data. [PowerShell and Compose equivalents, model setup, and migrations](docs/technical-guide.md)
 
-Enable the development override to reach the API from your host. It binds the API and Streamlit placeholder to loopback. The data services stay on Docker’s internal networks.
+## Verification
 
-```sh
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
-```
-
-Open the [interactive API docs](http://127.0.0.1:8000/docs) or use the CLI:
-
-```sh
-INGEST_USERNAME=alice INGEST_CLASSIFICATION=3 INGEST_GROUPS='["hr"]' \
-  make ingest f=path/to/document.pdf
-```
-
-The CLI prompts for a password. For Alice, use the `DEMO_PASSWORD` configured in `.env`. Grants can target groups through `INGEST_GROUPS` or individual users through `INGEST_USERS`, both JSON arrays. In PowerShell, set those values through `$env:INGEST_USERNAME`, `$env:INGEST_CLASSIFICATION`, and `$env:INGEST_GROUPS`, then run `python scripts/ingest_pdf.py path/to/document.pdf`.
-
-| Endpoint | Purpose |
+| Check | Result |
 | --- | --- |
-| `GET /healthz` | Check dependencies, model warm-up, and circuit-breaker state |
-| `POST /auth/login` | Exchange a username and password for a bearer token |
-| `POST /ingest` | Upload a PDF with a classification and access grants |
-| `GET /ingest/{job_id}` | Check the upload’s status as its original submitter |
+| Labelled retrieval | **11/11 recall@5** across four embedding and reranking modes |
+| API access regression | **510 requests** across six demo identities passed |
+| Post-outage log scan | **4,583 lines** checked with zero fixture markers or credentials flagged |
+| Dependency faults | Local vision, Qdrant, and FalkorDB outages exercised; Groq outage mocked |
 
-The default PDF limits are 10 MiB, 100 pages, and 160 chunks. The worker fetches and caches Docling’s layout and table models on first use. Pages deferred for OCR appear in `needs_vlm_pages`.
+The evaluation uses synthetic data and a reference provider. The rebuilt API, worker, and frontend passed a fresh-stack smoke test with model warm-up disabled. A full model-enabled rerun on those images, live Groq, GPU inference, and the remaining worker dependency review are open verification items. [Evaluation](docs/evaluation.md) · [Verification history](PROGRESS.md) · [Dependency audit](docs/dependency_audit.md)
 
-## Architecture
+## Documentation
 
-```mermaid
-flowchart LR
-    Client --> API[FastAPI]
-    API --> Postgres[(PostgreSQL)]
-    API --> Queue[RQ / Redis]
-    API --> Spool[Temporary upload spool]
-    Queue --> Worker[Ingestion worker]
-    Spool --> Worker
-    Worker --> Qdrant[(Qdrant)]
-    Caller[Internal retrieval caller] --> Retriever[SecureRetriever]
-    Retriever --> Signer[Scoped JWT signer]
-    Signer --> Postgres
-    Retriever --> Proxy[Query-only proxy]
-    Proxy --> Qdrant
-```
-
-PostgreSQL stores tenant identities, permissions, and job status. The worker parses, embeds, and writes chunks. `SecureRetriever` uses verified user context to search Qdrant. FalkorDB is provisioned for the graph phase. [Architecture details](docs/architecture.md)
-
-## Development
-
-```sh
-make lint          # Ruff and mypy
-make test          # Unit and integration tests
-make test-leakage  # Synthetic vector and real PDF access-control checks
-make logs s=worker
-```
-
-The leakage suite checks six demo identities against 100 synthetic vector points and real PDF uploads. It exercises primary and fallback embeddings with and without reranking. It also checks Qdrant’s JWT scopes with request-body filters removed. Run the suite on a demo environment because it seeds accounts and indexes fixtures. Use `make down` to stop the services. [Verification history](PROGRESS.md)
-
-<details>
-<summary>Upgrading a database created in an earlier phase</summary>
-
-Keep the existing volume and apply the migrations you are missing in order. Docker runs them automatically for a fresh PostgreSQL volume. Substitute your configured database name and administrator if they differ from `securerag`.
-
-```sh
-docker compose exec -T postgres psql -U securerag -d securerag -f /docker-entrypoint-initdb.d/01-identity.sql
-docker compose exec -T postgres psql -U securerag -d securerag -f /docker-entrypoint-initdb.d/02-pdf-ingestion.sql
-```
-
-</details>
-
-## Project notes
-
-- [Security invariants](agent.md)
-- [Architecture decisions](DECISIONS.md)
+| Guide | Use it to |
+| --- | --- |
+| [Technical guide](docs/technical-guide.md) | Run the stack, call the API, configure models, and troubleshoot jobs |
+| [Architecture](docs/architecture.md) | Trace service boundaries, access scopes, ingestion, retrieval, and claim verification |
+| [Demo walkthrough](docs/demo_script.md) | Reproduce the HR and engineering access-control demo |
+| [Threat model](docs/threat_model.md) | Review assumptions, access invariants, and deployment limits |
+| [Evaluation](docs/evaluation.md) | Inspect retrieval, citation, OCR, ASR, and latency measurements |

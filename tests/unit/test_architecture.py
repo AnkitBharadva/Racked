@@ -9,6 +9,7 @@ VECTOR_MODULES = {
     "vectorstore/setup.py",
     "vectorstore/writer.py",
 }
+GRAPH_MODULES = {"graph/secure_graph.py", "graph/writer.py"}
 pytestmark = pytest.mark.unit
 
 
@@ -29,7 +30,15 @@ def check_source(path: str, source: str) -> None:
                 ("vectorstore.writer" in module or module in {"writer", ".writer"})
                 and not path.startswith("worker/")
             ), f"{path}: only the worker can import the vector writer"
+            assert not (module.startswith("falkordb") and path not in GRAPH_MODULES), path
+            assert not ("graph.writer" in module and not path.startswith("worker/")), path
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if node.value.upper() in {"GRAPH.QUERY", "GRAPH.RO_QUERY"}:
+                expected = (
+                    "graph/writer.py" if node.value.upper() == "GRAPH.QUERY"
+                    else "graph/secure_graph.py"
+                )
+                assert path == expected, f"{path}: FalkorDB command outside its boundary"
             assert not (
                 "/collections/" in node.value and path not in VECTOR_MODULES
             ), f"{path}: Qdrant collection HTTP access outside the vectorstore boundary"
@@ -48,6 +57,9 @@ def test_architecture():
     "from securerag.vectorstore import writer",
     "from securerag.vectorstore.writer import VectorWriter",
     'url = "/collections/chunks/points/query"',
+    "from falkordb import FalkorDB",
+    "from securerag.graph.writer import GraphWriter",
+    'client.execute_command("GRAPH.RO_QUERY", name, query)',
 ])
 def test_architecture_rejects_bad_imports_and_routes(source):
     with pytest.raises(AssertionError):

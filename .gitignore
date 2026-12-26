@@ -8,6 +8,7 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.hypothesis/
 build/
 dist/
 .cache/
@@ -15,3 +16,4 @@ model-cache/
 qdrant_storage/
 data/
 uploads_tmp/
+.docker-compact-*

@@ -1,4 +1,6 @@
 import os
+from collections.abc import Callable
+from functools import lru_cache
 from pathlib import Path
 
 ARTIFACTS = {
@@ -22,6 +24,16 @@ ARTIFACTS = {
 
 def model_root() -> Path:
     return Path(os.getenv("MODEL_ROOT", ".cache/models"))
+
+
+@lru_cache(maxsize=4)
+def token_counter(path: Path) -> Callable[[str], int]:
+    from tokenizers import Tokenizer
+
+    tokenizer = Tokenizer.from_file(str(path))
+    tokenizer.no_truncation()
+    tokenizer.no_padding()
+    return lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids)
 
 
 def main() -> None:

@@ -45,3 +45,10 @@ class VectorWriter:
             {"key": "tenant_id", "match": {"value": tenant_id}},
             {"key": "doc_id", "match": {"value": doc_id}},
         ]}})
+
+    def delete_db_rows(self, tenant_id: str, doc_ids: list[str]) -> None:
+        self._write("POST", "/delete", {"filter": {"must": [
+            {"key": "tenant_id", "match": {"value": tenant_id}},
+            {"key": "modality", "match": {"value": "db_row"}},
+            {"key": "doc_id", "match": {"any": doc_ids}},
+        ]}})

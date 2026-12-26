@@ -38,3 +38,29 @@ One-chunk scoped lookups over eight runs took 50.1 / 64.0 ms p50 / p95.
 Alice received the selected chunk. Bob received zero results. Collection metadata
 confirmed the configured payload indexes. This run used exact dense search and
 did not measure optimizer plan selection or production-scale HNSW performance.
+
+## Heading and transcript follow-up
+
+The held-out heading experiment used 16 new synthetic questions and passages
+with similar policies, identifiers, and English and Spanish paraphrases. It
+used the production hybrid query, proxy, and scoped JWT path in a disposable
+Qdrant stack. Bob could retrieve none of the HR-scoped fixtures in any mode.
+The experiment kept the source text and Nomic inputs constant.
+
+| BGE-M3 input | Reranker input | Top 1 | Top 5 | MRR |
+| --- | --- | --- | --- | --- |
+| Passage | Disabled | 7/16 | 15/16 | 0.634 |
+| Passage | Passage | 10/16 | 16/16 | 0.812 |
+| Heading and passage | Disabled | 12/16 | 16/16 | 0.875 |
+| Heading and passage | Passage | 11/16 | 16/16 | 0.833 |
+| Heading and passage | Heading and passage | 16/16 | 16/16 | 1.000 |
+
+The heading-aware reranker was a follow-up experiment on the same 16 questions.
+Its result is exploratory. Some unreranked positions also changed between
+runs when scores tied. Production heading behavior remains unchanged pending an
+evaluation on another set of passages. [Benchmark script](../tests/eval/heading_retrieval.py)
+
+The audio tokenizer check used the actual BGE-M3 and Nomic tokenizer files.
+A synthetic 958-token transcript became four chunks of 447, 53, 447, and 15
+tokens. The last chunk retained the final statement and its `00:40-00:52`
+time range.

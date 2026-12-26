@@ -1,4 +1,5 @@
 import os
+import sys
 
 import httpx
 
@@ -11,7 +12,10 @@ INDEXES: dict[str, str | dict[str, str | bool]] = {
     "allowed_groups": "keyword",
     "allowed_users": "keyword",
     "doc_id": "keyword",
+    "chunk_id": "keyword",
     "modality": "keyword",
+    "source_name": "keyword",
+    "source_date": "integer",
 }
 
 
@@ -23,6 +27,16 @@ def main() -> None:
         trust_env=False,
     ) as client:
         path = f"/collections/{COLLECTION}"
+        if sys.argv[1:] == ["--verify"]:
+            response = client.get(path)
+            response.raise_for_status()
+            schema = response.json()["result"]["payload_schema"]
+            for field, config in INDEXES.items():
+                kind = config["type"] if isinstance(config, dict) else config
+                if schema.get(field, {}).get("data_type") != kind:
+                    raise ValueError(f"Missing expected payload index on {field}")
+            print(f"Verified all {len(INDEXES)} payload indexes.")
+            return
         response = client.put(
             path,
             json={

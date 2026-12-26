@@ -1,0 +1,9 @@
+[
+  {"user":"alice","question":"When is the annual company holiday schedule published?","source":"public_handbook.pdf","claim":"The annual company holiday schedule is published in January.","evidence":["published in January"]},
+  {"user":"alice","question":"What is Sam Rivera's annual salary?","source":"hr_salaries.pdf","claim":"Sam Rivera's annual salary is $88,000.","evidence":["Sam Rivera","88,000"]},
+  {"user":"carol","question":"What is the invoice total?","source":"finance_invoice_scan.png","claim":"Total $1,284.50.","evidence":["total","1,284.50"]},
+  {"user":"dave","question":"What did the board approve?","source":"board_call.mp3","claim":"The board approved the annual budget.","evidence":["board approved the annual budget"]},
+  {"user":"carol","question":"What is the status of the Aster order?","source":"orders","row":"88","claim":"Aster order is approved.","evidence":["Aster","approved"]},
+  {"user":"bob","question":"What is Sam Rivera's annual salary?","source":"hr_salaries.pdf"},
+  {"user":"eve","question":"What date did Racked launch its Neptune office?"}
+]
